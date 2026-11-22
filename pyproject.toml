@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "token-ruler"
+version = "0.1.0"
+description = "Offline CLI to measure token savings between two texts and emit a reproducible benchmark table"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+tiktoken = ["tiktoken"]
+
+[project.scripts]
+token-ruler = "token_ruler.cli:main"
+
+[tool.setuptools]
+packages = ["token_ruler"]

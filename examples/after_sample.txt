@@ -1,0 +1,1 @@
+Compaction 2026-11-21: 42 tool calls / 3 sessions. Each event replaced ~40k tokens with a 1.2k summary, but a timestamp in the cache key forced re-injection every turn (3.1x replay). Fix: drop the timestamp, keep a stable prefix. Post-patch replay 1.2x, daily tokens -61%. Remaining: attachment re-injection, thinking traces (tracked separately).
