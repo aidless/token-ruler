@@ -1,5 +1,7 @@
 # token-ruler
 
+[![CI](https://github.com/aidless/token-ruler/actions/workflows/ci.yml/badge.svg)](https://github.com/aidless/token-ruler/actions/workflows/ci.yml)
+
 token-ruler 是一条命令量出两份文本之间省了多少 token、并把口径与结果一起落盘的离线 CLI。
 
 ## 安装与使用
