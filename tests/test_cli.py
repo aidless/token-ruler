@@ -107,5 +107,49 @@ class BenchTests(unittest.TestCase):
         self.assertIn("| 75.0 | 32.5 | 42.5 | 47.5 | char4 |", output)
 
 
+class AiClubCorpusTests(unittest.TestCase):
+    """ai-club 真实正文 fixture：bench 的输入/输出必须可复算。"""
+    CASES = os.path.join(EXAMPLES, "ai-club-cases")
+    EXPECTED = {
+        "trunc_65563": (921, 125),
+        "long_65564": (4348, 103),
+        "slogan_65578": (228, 67),
+        "deep_65559": (6776, 51),
+        "byline_65577": (5134, 76),
+    }
+
+    def test_fixture_pairs_complete(self):
+        self.assertTrue(os.path.isdir(self.CASES))
+        for name in self.EXPECTED:
+            self.assertTrue(os.path.isfile(os.path.join(self.CASES, f"before_{name}.txt")))
+            self.assertTrue(os.path.isfile(os.path.join(self.CASES, f"after_{name}.txt")))
+
+    def test_char_counts_match_recorded(self):
+        for name, (b, a) in self.EXPECTED.items():
+            with self.subTest(name=name):
+                self.assertEqual(len(read(os.path.join(self.CASES, f"before_{name}.txt")).strip()), b)
+                self.assertEqual(len(read(os.path.join(self.CASES, f"after_{name}.txt")).strip()), a)
+
+    def test_bench_recomputes_from_fixture(self):
+        code, output = run_cli(["bench", "--cases", self.CASES, "--method", "char4"])
+        self.assertEqual(code, 0)
+        self.assertIn("**均值 (n=5)**", output)
+        for name in self.EXPECTED:
+            # 按磁盘实际字节长度复算（fixture 末尾有换行），不是 strip 后长度
+            actual = len(read(os.path.join(self.CASES, f"before_{name}.txt")))
+            self.assertIn(f"| {name} | {math.ceil(actual/4)} |", output)
+        self.assertIn("| 90.42 | char4 |", output)
+
+    def test_mutation_missing_after_is_red(self):
+        # 注入反证：删掉 after 配对必须 exit≠0（cli 抛 SystemExit）
+        with tempfile.TemporaryDirectory() as tmp:
+            import shutil
+            shutil.copy(os.path.join(self.CASES, "before_trunc_65563.txt"),
+                        os.path.join(tmp, "before_a.txt"))
+            with self.assertRaises(SystemExit) as ctx:
+                run_cli(["bench", "--cases", tmp])
+            self.assertNotEqual(ctx.exception.code, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
