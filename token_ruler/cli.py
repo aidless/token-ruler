@@ -22,7 +22,8 @@ def _measure(before: str, after: str, method: str) -> dict:
     # produce a mixed-method difference.
     after_tokens, _ = estimate_tokens(after, effective)
     saved = before_tokens - after_tokens
-    saved_pct = round(saved / before_tokens * 100, 2) if before_tokens else 0.0
+    # before=0 时百分比无定义：写 0.0 会读成「没有变化」，掩盖 saved 为负的事实。
+    saved_pct = round(saved / before_tokens * 100, 2) if before_tokens else None
     return {
         "before_tokens": before_tokens,
         "after_tokens": after_tokens,
@@ -54,6 +55,11 @@ def _bench(cases: str, method: str) -> list[dict]:
     return rows
 
 
+def _pct_text(value) -> str:
+    """空 before 的百分比无定义，渲染成 n/a 而不是 0.0。"""
+    return "n/a" if value is None else str(value)
+
+
 def _render_bench(rows: list[dict]) -> str:
     lines = [
         "| case | before_tokens | after_tokens | saved | saved_pct | method |",
@@ -62,13 +68,15 @@ def _render_bench(rows: list[dict]) -> str:
     for row in rows:
         lines.append(
             f"| {row['case']} | {row['before_tokens']} | {row['after_tokens']} | "
-            f"{row['saved']} | {row['saved_pct']} | {row['method']} |"
+            f"{row['saved']} | {_pct_text(row['saved_pct'])} | {row['method']} |"
         )
     n = len(rows)
     mean = lambda key: round(sum(row[key] for row in rows) / n, 2)
+    pcts = [row["saved_pct"] for row in rows if row["saved_pct"] is not None]
+    mean_pct = round(sum(pcts) / len(pcts), 2) if pcts else "n/a"
     lines.append(
         f"| **均值 (n={n})** | {mean('before_tokens')} | {mean('after_tokens')} | "
-        f"{mean('saved')} | {mean('saved_pct')} | {rows[0]['method']} |"
+        f"{mean('saved')} | {mean_pct} | {rows[0]['method']} |"
     )
     return "\n".join(lines)
 

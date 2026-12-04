@@ -63,6 +63,39 @@ class MeasureTests(unittest.TestCase):
         self.assertEqual(result["saved"], 75)
         self.assertEqual(result["saved_pct"], 75.0)
 
+    def test_empty_before_reports_no_percentage(self):
+        """before=0 时百分比无定义：必须是 null，不是 0.0。
+
+        2026-12-04 五问第 3 条实测：空 before + 非空 after 输出
+        {"saved": -87, "saved_pct": 0.0}——负节省被读成「没有变化」。
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            before = os.path.join(tmp, "before.txt")
+            after = os.path.join(tmp, "after.txt")
+            open(before, "w", encoding="utf-8").close()
+            with open(after, "w", encoding="utf-8") as handle:
+                handle.write("x" * 400)  # 100 tokens
+            _, output = run_cli(["measure", "--before", before, "--after", after])
+            result = json.loads(output)
+        self.assertEqual(result["before_tokens"], 0)
+        self.assertEqual(result["saved"], -100)
+        self.assertIsNone(result["saved_pct"])
+
+    def test_bench_renders_undefined_pct_as_na(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "before_empty.txt"), "w", encoding="utf-8") as handle:
+                handle.write("")
+            with open(os.path.join(tmp, "after_empty.txt"), "w", encoding="utf-8") as handle:
+                handle.write("x" * 40)
+            with open(os.path.join(tmp, "before_ok.txt"), "w", encoding="utf-8") as handle:
+                handle.write("x" * 400)
+            with open(os.path.join(tmp, "after_ok.txt"), "w", encoding="utf-8") as handle:
+                handle.write("x" * 100)
+            code, output = run_cli(["bench", "--cases", tmp])
+        self.assertEqual(code, 0)
+        self.assertIn("| empty | 0 | 10 | -10 | n/a | char4 |", output)
+        self.assertIn("| **均值 (n=2)** | 50.0 | 17.5 | 32.5 | 75.0 | char4 |", output)
+
     def test_word_method(self):
         _, output = run_cli(["measure", "--before", BEFORE, "--after", AFTER, "--method", "word"])
         result = json.loads(output)
