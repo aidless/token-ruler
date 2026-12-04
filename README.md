@@ -34,6 +34,8 @@ python3 -m token_ruler bench --cases examples
 可选 `--method char4|word|tiktoken`；`tiktoken` 未安装时自动降级 `char4`，输出的 `method` 字段如实写 `char4`，不报错、不联网。
 离线最短路径：`python3 -m token_ruler ...`（无需 pip、无需网络）。
 
+<!-- claim:tests=12 -->
+
 ## 测的是什么、误差口径
 
 上面那对样例**省了 69 个 token（44.23%）**：这是字符长度的代理量，不是账单。
@@ -55,7 +57,7 @@ token-ruler 量"省了多少 token"，另外三仓分别管"判据从哪来 / �
 | 仓 | 回答的问题 | 核验数字 |
 |---|---|---|
 | [agent-judgment-skills](https://github.com/aidless/agent-judgment-skills) | 判据 skill 从哪来？ | 44 个逐字保留的 SKILL.md，6 类 |
-| [token-ruler](https://github.com/aidless/token-ruler) | 省了多少 token、什么口径？ | char4/word/tiktoken 三方法，8 unittest |
+| [token-ruler](https://github.com/aidless/token-ruler) | 省了多少 token、什么口径？ | char4/word/tiktoken 三方法，12 unittest |
 | [gate-runner](https://github.com/aidless/gate-runner) | 任意产物过不过一组规则？ | 四类规则 + 正控/三注入违规 selftest |
 | [judge-pipeline](https://github.com/aidless/judge-pipeline) | 一份判读稿结构合格吗？ | 五组断言 + tier63 真样例 A2/B6/C2 |
 
