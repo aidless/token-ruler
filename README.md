@@ -44,7 +44,7 @@ python3 -m token_ruler bench --cases examples
 - 误差：真实 tokenizer 的每 token 字符数随语言与内容变。中文语料用 `chars/4` 通常**低估约 20%**；
   本工具不声称这是真实模型 token 数，也不把 `saved_pct` 当成省钱比例（缓存命中/单价另算）。
 - `word`：`len(text.split())`，空白分词计数；`tiktoken`：本机已装时用 `cl100k_base` 真分词。
-- `saved_pct = round(saved / before_tokens * 100, 2)`，`before_tokens == 0` 时记 `0.0`。
+- `saved_pct = round(saved / before_tokens * 100, 2)`，**`before_tokens == 0` 时为 `null`**（分母无定义，不当 0% 上报；`bench` 汇总时只对已定义的 pct 求均值）。
 - `bench` 的均值是逐 case 的**算术平均**（非按 token 加权）；每行都带 `method`，
   同一批文件 + 同一 method 可原样复算。
 
