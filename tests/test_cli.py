@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from typing import ClassVar
 from unittest.mock import patch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -115,7 +116,7 @@ class MeasureTests(unittest.TestCase):
         proc = subprocess.run(
             [sys.executable, "-m", "token_ruler", "measure", "--before", "/no/such/before.txt",
              "--after", AFTER],
-            cwd=ROOT, capture_output=True, text=True,
+            cwd=ROOT, capture_output=True, text=True, check=False,
         )
         self.assertNotEqual(proc.returncode, 0)
 
@@ -143,7 +144,7 @@ class BenchTests(unittest.TestCase):
 class AiClubCorpusTests(unittest.TestCase):
     """ai-club 真实正文 fixture：bench 的输入/输出必须可复算。"""
     CASES = os.path.join(EXAMPLES, "ai-club-cases")
-    EXPECTED = {
+    EXPECTED: ClassVar[dict] = {
         "trunc_65563": (921, 125),
         "long_65564": (4348, 103),
         "slogan_65578": (228, 67),
