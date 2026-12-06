@@ -21,7 +21,7 @@ ENV = dict(os.environ, PYTHONPATH=str(ROOT))
 
 
 def run(cmd, cwd):
-    p = subprocess.run(cmd, cwd=cwd, env=ENV, capture_output=True, text=True, timeout=60)
+    p = subprocess.run(cmd, cwd=cwd, env=ENV, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
     return p.returncode, p.stdout, p.stderr
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 
 from .estimator import CHAR4, METHODS, estimate_tokens
 
@@ -95,6 +96,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Windows pipes default to the ANSI code page (cp1252), which cannot encode
+    # the Chinese header in `bench`. Force UTF-8 so the CLI is byte-identical
+    # with the Rust port on every platform.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     args = build_parser().parse_args(argv)
     if args.command == "measure":
         print(json.dumps(_measure(_read(args.before), _read(args.after), args.method), ensure_ascii=False))

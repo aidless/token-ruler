@@ -24,7 +24,7 @@ ENV = dict(os.environ, PYTHONPATH=ROOT)
 
 
 def run(cmd: list[str]):
-    p = subprocess.run(cmd, cwd=ROOT, env=ENV, capture_output=True, text=True, timeout=30)
+    p = subprocess.run(cmd, cwd=ROOT, env=ENV, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
     return p.returncode, p.stdout, p.stderr
 
 
@@ -78,7 +78,7 @@ def main() -> int:
         print(f"{name:22} {'ok' if same else 'DIFF'}  py_exit={py[0]} rs_exit={rs[0]}")
         if not same:
             failed += 1
-            print(f"  py stdout: {py[1][:200]!r}\n  rs stdout: {rs[1][:200]!r}")
+            print(f"  py stdout: {(py[1] or '')[:200]!r}\n  rs stdout: {(rs[1] or '')[:200]!r}")
     print(f"MATCH {len(cases) - failed}/{len(cases)}")
     return 1 if failed else 0
 

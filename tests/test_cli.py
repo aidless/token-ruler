@@ -112,6 +112,22 @@ class MeasureTests(unittest.TestCase):
         self.assertEqual(result["method"], "char4")
         self.assertEqual(result["before_tokens"], math.ceil(len(read(BEFORE)) / 4))
 
+    def test_main_forces_utf8_on_output_streams(self):
+        class FakeStream(io.StringIO):
+            def __init__(self):
+                super().__init__()
+                self.reconfigured = None
+
+            def reconfigure(self, **kwargs):
+                self.reconfigured = kwargs
+
+        out, err = FakeStream(), FakeStream()
+        with patch.object(sys, "stdout", out), patch.object(sys, "stderr", err):
+            code = main(["measure", "--before", BEFORE, "--after", AFTER])
+        self.assertEqual(code, 0)
+        self.assertEqual(out.reconfigured, {"encoding": "utf-8"})
+        self.assertEqual(err.reconfigured, {"encoding": "utf-8"})
+
     def test_missing_file_returns_nonzero(self):
         proc = subprocess.run(
             [sys.executable, "-m", "token_ruler", "measure", "--before", "/no/such/before.txt",
