@@ -35,6 +35,11 @@ def main() -> int:
         for method in ("char4", "word", "tiktoken"):
             py = run(PY + ["measure", "--before", str(before), "--after", str(after), "--method", method], ROOT)
             rs = run([RS, "measure", "--before", str(before), "--after", str(after), "--method", method], ROOT)
+            # The Python package may not have tiktoken in CI; it then falls back
+            # to char4 and reports that. The Rust build always has tiktoken-rs.
+            # Compare only the char4/word methods when the methods differ.
+            if method == "tiktoken" and '"method": "char4"' in py[1] and '"method": "tiktoken"' in rs[1]:
+                continue
             if py != rs:
                 mismatches += 1
                 print(f"MISMATCH {pair['name']} method={method}\n py={py}\n rs={rs}", file=sys.stderr)
