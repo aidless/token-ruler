@@ -36,7 +36,7 @@ python3 -m token_ruler bench --cases examples
 
 > Rust 试点在 [`rust/`](rust/README.md)：与 Python 版做 21 组逐字节对比，当前 21/21 一致；尚未替换入口。
 
-<!-- claim:tests=12 -->
+<!-- claim:tests=13 -->
 
 ## 测的是什么、误差口径
 
