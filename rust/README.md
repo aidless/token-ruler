@@ -58,11 +58,12 @@ The `Rust release` workflow builds three targets and attaches them to a release:
 - `token-ruler-macos-arm64`
 - `token-ruler-windows-x86_64.exe`
 
-Pilot release: `v0.1.0-rust.1` (prerelease; Linux 4.9 MB, macOS 4.3 MB, Windows 3.8 MB). Download and run:
+Pilot release: `v0.1.0-rust.2` (prerelease; Linux 4.9 MB, macOS 4.3 MB, Windows 3.8 MB).
+The release also attaches `SHA256SUMS`. Download and run:
 
 ```bash
 curl -L -o token-ruler \
-  https://github.com/aidless/token-ruler/releases/download/v0.1.0-rust.1/token-ruler-linux-x86_64
+  https://github.com/aidless/token-ruler/releases/download/v0.1.0-rust.2/token-ruler-linux-x86_64
 chmod +x token-ruler
 ./token-ruler measure --before a.txt --after b.txt
 ```
@@ -74,3 +75,12 @@ Measured on 2026-12-05:
 - realistic 12 KB pair (100 runs): Rust 2.47 ms vs Python 76.82 ms (~31×)
 - 1 MB input: Rust 0.02 s / 7.1 MB RSS vs Python 0.15 s / 19.6 MB RSS
 - 4 MB input: Rust 0.03 s / 14.3 MB RSS vs Python 0.13 s / 27.5 MB RSS
+- `tiktoken` 19.5 KB input: Python 0.53–0.67 s vs Rust 0.41–0.48 s (~1.3× only,
+  tokenizer-table load dominates)
+
+## Optional pre-commit probe
+
+`scripts/token-ruler-hook.sh` measures each staged `*.md/*.py/*.rs/*.txt` file
+with `char4` and logs the call through `token-ruler-rs`. It is a probe, not a
+gate. Install it with `scripts/install-hook.sh`; an existing `pre-commit` is
+kept as `.git/hooks/pre-commit.local` and chained.
