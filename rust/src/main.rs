@@ -53,8 +53,18 @@ fn py_float(v: f64) -> String {
     }
 }
 
+/// Python's round() is half-to-even, Rust's f64::round() is half-away-from-zero.
+/// Match Python so `saved_pct` does not drift on exact .005 ties.
 fn round2(v: f64) -> f64 {
-    (v * 100.0).round() / 100.0
+    let scaled = v * 100.0;
+    let floor = scaled.floor();
+    let frac = scaled - floor;
+    if (frac - 0.5).abs() < 1e-9 {
+        let even = (floor as i64) % 2 == 0;
+        if even { floor / 100.0 } else { (floor + 1.0) / 100.0 }
+    } else {
+        scaled.round() / 100.0
+    }
 }
 
 fn json_escape(s: &str) -> String {

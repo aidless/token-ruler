@@ -44,6 +44,9 @@ def main() -> int:
         "punct": ("hello, world! foo-bar baz_qux\n" * 30, "hello world\n"),
         "digits": ("1234567890 " * 100, "12345 " * 10),
         "mixed": ("中文 English 😀\n" * 100, "中文 English\n" * 10),
+        # 800 -> 799 tokens: saved_pct = 0.125, Python rounds to 0.12 (half-even),
+        # Rust f64::round() would give 0.13. This fixture locks the tie behavior.
+        "pct_tie_even": ("x" * 3200, "x" * 3196),
     }
     for name, (before, after) in pairs.items():
         with open(os.path.join(tmp, f"before_{name}.txt"), "w", encoding="utf-8") as f:
