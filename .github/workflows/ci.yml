@@ -16,18 +16,22 @@ jobs:
         run: python3 -m unittest discover -s tests
 
   rust-parity:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - uses: dtolnay/rust-toolchain@stable
+      - name: Install the optional tokenizer
+        run: python3 -m pip install tiktoken==0.14.0
       - name: Build the Rust pilot
         run: cargo build --release --manifest-path rust/Cargo.toml
       - name: Byte-for-byte parity with the Python CLI
         run: python3 scripts/parity.py
-      - name: Install the optional tokenizer
-        run: python3 -m pip install tiktoken==0.14.0
       - name: Real-text parity (60 pairs x 3 methods)
         run: python3 scripts/parity_real.py

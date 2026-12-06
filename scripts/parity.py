@@ -13,7 +13,12 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RS = os.environ.get("TOKEN_RULER_RS") or os.path.join(ROOT, "rust", "target", "release", "token-ruler")
+def _default_rs() -> str:
+    exe = "token-ruler.exe" if os.name == "nt" else "token-ruler"
+    return os.path.join(str(ROOT), "rust", "target", "release", exe)
+
+
+RS = os.environ.get("TOKEN_RULER_RS") or _default_rs()
 PY = [sys.executable, "-m", "token_ruler"]
 ENV = dict(os.environ, PYTHONPATH=ROOT)
 
