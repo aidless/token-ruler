@@ -27,8 +27,16 @@ jobs:
         with:
           python-version: '3.11'
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
       - name: Install the optional tokenizer
         run: python3 -m pip install tiktoken==0.14.0
+      - name: Format check
+        run: cargo fmt --manifest-path rust/Cargo.toml -- --check
+      - name: Clippy
+        run: cargo clippy --manifest-path rust/Cargo.toml -- -D warnings
+      - name: Rust unit tests
+        run: cargo test --manifest-path rust/Cargo.toml
       - name: Build the Rust pilot
         run: cargo build --release --manifest-path rust/Cargo.toml
       - name: Byte-for-byte parity with the Python CLI

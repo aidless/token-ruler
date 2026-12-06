@@ -6,7 +6,9 @@ use std::process;
 const METHODS: [&str; 3] = ["char4", "word", "tiktoken"];
 
 fn usage() -> ! {
-    eprintln!("usage: token-ruler measure --before PATH --after PATH [--method char4|word|tiktoken]");
+    eprintln!(
+        "usage: token-ruler measure --before PATH --after PATH [--method char4|word|tiktoken]"
+    );
     eprintln!("       token-ruler bench --cases DIR [--method char4|word|tiktoken]");
     process::exit(2);
 }
@@ -88,7 +90,14 @@ fn measure(before: &str, after: &str, method: &str) -> Row {
     } else {
         Some(round2(saved as f64 / before_tokens as f64 * 100.0))
     };
-    Row { case: String::new(), before: before_tokens, after: after_tokens, saved, saved_pct, method: effective }
+    Row {
+        case: String::new(),
+        before: before_tokens,
+        after: after_tokens,
+        saved,
+        saved_pct,
+        method: effective,
+    }
 }
 
 fn measure_json(row: &Row) -> String {
@@ -127,7 +136,11 @@ fn parse_arg<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
 }
 
 fn validate_method(m: &str) -> String {
-    if METHODS.contains(&m) { m.to_string() } else { usage() }
+    if METHODS.contains(&m) {
+        m.to_string()
+    } else {
+        usage()
+    }
 }
 
 fn run_measure(args: &[String]) -> i32 {
@@ -174,7 +187,11 @@ fn run_bench(args: &[String]) -> i32 {
         let before_path = dir.join(format!("before_{}.txt", name));
         let after_path = dir.join(format!("after_{}.txt", name));
         if !after_path.is_file() {
-            eprintln!("token-ruler: missing pair for case {:?}: {}", name, after_path.display());
+            eprintln!(
+                "token-ruler: missing pair for case {:?}: {}",
+                name,
+                after_path.display()
+            );
             return 1;
         }
         let b = read(&before_path);
@@ -187,18 +204,33 @@ fn run_bench(args: &[String]) -> i32 {
     out.push_str("| case | before_tokens | after_tokens | saved | saved_pct | method |\n");
     out.push_str("|---|---:|---:|---:|---:|---|\n");
     for r in &rows {
-        let pct = match r.saved_pct { Some(v) => py_float(v), None => "n/a".to_string() };
-        out.push_str(&format!("| {} | {} | {} | {} | {} | {} |\n", r.case, r.before, r.after, r.saved, pct, r.method));
+        let pct = match r.saved_pct {
+            Some(v) => py_float(v),
+            None => "n/a".to_string(),
+        };
+        out.push_str(&format!(
+            "| {} | {} | {} | {} | {} | {} |\n",
+            r.case, r.before, r.after, r.saved, pct, r.method
+        ));
     }
     let n = rows.len() as f64;
     let mean_before = round2(rows.iter().map(|r| r.before as f64).sum::<f64>() / n);
     let mean_after = round2(rows.iter().map(|r| r.after as f64).sum::<f64>() / n);
     let mean_saved = round2(rows.iter().map(|r| r.saved as f64).sum::<f64>() / n);
     let pcts: Vec<f64> = rows.iter().filter_map(|r| r.saved_pct).collect();
-    let mean_pct = if pcts.is_empty() { "n/a".to_string() } else { py_float(round2(pcts.iter().sum::<f64>() / pcts.len() as f64)) };
+    let mean_pct = if pcts.is_empty() {
+        "n/a".to_string()
+    } else {
+        py_float(round2(pcts.iter().sum::<f64>() / pcts.len() as f64))
+    };
     out.push_str(&format!(
         "| **均值 (n={})** | {} | {} | {} | {} | {} |",
-        rows.len(), py_float(mean_before), py_float(mean_after), py_float(mean_saved), mean_pct, rows[0].method
+        rows.len(),
+        py_float(mean_before),
+        py_float(mean_after),
+        py_float(mean_saved),
+        mean_pct,
+        rows[0].method
     ));
     println!("{}", out);
     0
@@ -215,4 +247,63 @@ fn main() {
         _ => usage(),
     };
     process::exit(code);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn char4_is_ceiling_of_quarter() {
+        for s in ["", "a", "abcd", "abcde", "中文", "🙂🙂🙂🙂🙂"] {
+            assert_eq!(char4(s), s.chars().count().div_ceil(4), "{s:?}");
+        }
+    }
+
+    #[test]
+    fn normalize_newlines_is_universal_and_idempotent() {
+        assert_eq!(normalize_newlines("a\r\nb\rc\n"), "a\nb\nc\n");
+        let once = normalize_newlines("a\r\nb\rc\n");
+        assert_eq!(normalize_newlines(&once), once);
+    }
+
+    #[test]
+    fn round2_matches_python_half_even_cases() {
+        for (v, want) in [(0.125, 0.12), (2.675, 2.67), (44.225, 44.23), (0.0, 0.0)] {
+            assert_eq!(round2(v), want, "{v}");
+        }
+    }
+
+    #[test]
+    fn measure_conserves_the_difference() {
+        for (b, a) in [
+            ("", ""),
+            ("abcd", "ab"),
+            ("中文中文", "中文"),
+            ("a\r\nb", "a\nb"),
+        ] {
+            let row = measure(b, a, "char4");
+            assert_eq!(row.saved, row.before as i64 - row.after as i64);
+            assert_eq!(row.saved_pct.is_none(), row.before == 0);
+        }
+    }
+
+    #[test]
+    fn every_method_returns_a_known_label() {
+        for m in METHODS {
+            let (_, effective) = estimate("abc", m);
+            assert!(METHODS.contains(&effective.as_str()), "{m} -> {effective}");
+        }
+    }
+
+    #[test]
+    fn json_has_python_style_separators_and_round_trips() {
+        let row = measure("abcd", "ab", "char4");
+        let s = measure_json(&row);
+        assert!(s.contains("\": "), "{s}");
+        assert!(s.contains(", "), "{s}");
+        let v: serde_json::Value = serde_json::from_str(&s).unwrap();
+        assert_eq!(v["before_tokens"], 1);
+        assert_eq!(v["method"], "char4");
+    }
 }

@@ -24,6 +24,11 @@ The second set is deliberately collected by `scripts/collect_real_fixtures.py`
 from actual repository text, not from the same generator as the first set, so
 it can catch assumptions the hand-written fixtures encode.
 
+`cargo test` adds six Rust unit/property tests (newline normalization is
+idempotent, `char4` is `ceil(chars/4)`, `saved = before - after` always holds,
+half-even rounding, JSON round-trip, method labels). CI also runs `cargo fmt
+--check` and `cargo clippy -- -D warnings`.
+
 Both gates run on Ubuntu, macOS and Windows (CI matrix). The Windows run caught
 a real Python bug: `bench` printed the Chinese `均值` header to a cp1252 pipe
 and crashed. `token_ruler/cli.py` now reconfigures stdout/stderr to UTF-8, so
