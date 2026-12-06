@@ -89,3 +89,10 @@ Measured on 2026-12-05:
 with `char4` and logs the call through `token-ruler-rs`. It is a probe, not a
 gate. Install it with `scripts/install-hook.sh`; an existing `pre-commit` is
 kept as `.git/hooks/pre-commit.local` and chained.
+
+## Memory and size limits
+
+The CLI reads both files fully into memory. `scripts/size_gate.py --limit 2097152`
+fails if any shipped `examples/*.txt` grows past 2 MiB; CI runs it. This is a
+guard for the example corpus, not a streaming implementation. A 100 MB input
+would still allocate ~200 MB plus the tokenizer table.
