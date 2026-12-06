@@ -24,6 +24,23 @@ The second set is deliberately collected by `scripts/collect_real_fixtures.py`
 from actual repository text, not from the same generator as the first set, so
 it can catch assumptions the hand-written fixtures encode.
 
+## Release binaries
+
+The `Rust release` workflow builds three targets and attaches them to a release:
+
+- `token-ruler-linux-x86_64`
+- `token-ruler-macos-arm64`
+- `token-ruler-windows-x86_64.exe`
+
+Pilot release: `v0.1.0-rust.1` (prerelease). Download and run:
+
+```bash
+curl -L -o token-ruler \
+  https://github.com/aidless/token-ruler/releases/download/v0.1.0-rust.1/token-ruler-linux-x86_64
+chmod +x token-ruler
+./token-ruler measure --before a.txt --after b.txt
+```
+
 Measured on 2026-12-05:
 
 - binary: 4.9 MB
