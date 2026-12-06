@@ -20,4 +20,6 @@ Measured on 2026-12-05:
 
 - binary: 4.9 MB
 - 30 short invocations: Rust 0.168 s vs Python 3.026 s (~18×)
+- realistic 12 KB pair (100 runs): Rust 2.47 ms vs Python 76.82 ms (~31×)
 - 1 MB input: Rust 0.02 s / 7.1 MB RSS vs Python 0.15 s / 19.6 MB RSS
+- 4 MB input: Rust 0.03 s / 14.3 MB RSS vs Python 0.13 s / 27.5 MB RSS
