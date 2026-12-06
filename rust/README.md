@@ -10,11 +10,19 @@ TOKEN_RULER_RS=/tmp/token-ruler-target/release/token-ruler python3 scripts/parit
 
 On a normal path (CI, a clean clone) `cd rust && cargo build --release` is enough.
 
-The parity script generates 16 fixture pairs (empty, 1/4/5 chars, Chinese,
-emoji, combining marks, CRLF, whitespace, 100k-char line, punctuation, digits,
-mixed, half-even rounding tie), plus 5 CLI-edge invocations (bench, missing
-file, missing dir, bad method, no args). It runs both CLIs and compares stdout
-+ exit code. 21/21 is the gate for even considering the Rust binary as an entry point.
+## Two parity gates
+
+1. `scripts/parity.py` — 16 hand-written fixture pairs (empty, 1/4/5 chars,
+   Chinese, emoji, combining marks, CRLF, whitespace, 100k-char line,
+   punctuation, digits, mixed, half-even rounding tie) plus 5 CLI-edge
+   invocations. Gate: 21/21.
+2. `scripts/parity_real.py` — 60 real-text pairs taken from this repository
+   (markdown, Python, Cargo files, examples), each run through `char4`, `word`
+   and `tiktoken`. Gate: 0 mismatches.
+
+The second set is deliberately collected by `scripts/collect_real_fixtures.py`
+from actual repository text, not from the same generator as the first set, so
+it can catch assumptions the hand-written fixtures encode.
 
 Measured on 2026-12-05:
 

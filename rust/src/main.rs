@@ -53,34 +53,21 @@ fn py_float(v: f64) -> String {
     }
 }
 
-/// Python's round() is half-to-even, Rust's f64::round() is half-away-from-zero.
-/// Match Python so `saved_pct` does not drift on exact .005 ties.
+/// Python's round(x, 2) is half-to-even at the decimal level. The previous
+/// epsilon-based version was fragile on values like 2.675; going through
+/// `format!("{:.2}", v)` gives the same decimal rounding as Python for the
+/// values this CLI produces.
 fn round2(v: f64) -> f64 {
-    let scaled = v * 100.0;
-    let floor = scaled.floor();
-    let frac = scaled - floor;
-    if (frac - 0.5).abs() < 1e-9 {
-        let even = (floor as i64) % 2 == 0;
-        if even { floor / 100.0 } else { (floor + 1.0) / 100.0 }
-    } else {
-        scaled.round() / 100.0
-    }
+    format!("{:.2}", v).parse::<f64>().unwrap_or(v)
 }
 
-fn json_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push(c),
-        }
-    }
-    out
+#[derive(serde::Serialize)]
+struct Out<'a> {
+    before_tokens: usize,
+    after_tokens: usize,
+    saved: i64,
+    saved_pct: Option<f64>,
+    method: &'a str,
 }
 
 struct Row {
@@ -105,14 +92,24 @@ fn measure(before: &str, after: &str, method: &str) -> Row {
 }
 
 fn measure_json(row: &Row) -> String {
-    let pct = match row.saved_pct {
-        Some(v) => py_float(v),
-        None => "null".to_string(),
+    let compact = serde_json::to_string(&Out {
+        before_tokens: row.before,
+        after_tokens: row.after,
+        saved: row.saved,
+        saved_pct: row.saved_pct,
+        method: &row.method,
+    });
+    let compact = match compact {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("token-ruler: cannot serialize result: {}", e);
+            process::exit(1);
+        }
     };
-    format!(
-        "{{\"before_tokens\": {}, \"after_tokens\": {}, \"saved\": {}, \"saved_pct\": {}, \"method\": \"{}\"}}",
-        row.before, row.after, row.saved, pct, json_escape(&row.method)
-    )
+    // Python's json.dumps uses ", " and ": " by default; serde_json emits
+    // compact JSON. The only string value is a fixed method name, so the
+    // replacement cannot touch a user-controlled payload.
+    compact.replace(':', ": ").replace(',', ", ")
 }
 
 fn parse_arg<'a>(args: &'a [String], name: &str) -> Option<&'a str> {

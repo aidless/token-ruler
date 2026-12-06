@@ -27,3 +27,5 @@ jobs:
         run: cargo build --release --manifest-path rust/Cargo.toml
       - name: Byte-for-byte parity with the Python CLI
         run: python3 scripts/parity.py
+      - name: Real-text parity (60 pairs x 3 methods)
+        run: python3 scripts/parity_real.py

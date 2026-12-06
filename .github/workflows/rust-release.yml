@@ -1,0 +1,60 @@
+name: Rust release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            asset: token-ruler-linux-x86_64
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            asset: token-ruler-macos-arm64
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            asset: token-ruler-windows-x86_64.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build
+        run: cargo build --release --manifest-path rust/Cargo.toml --target ${{ matrix.target }}
+      - name: Smoke-test the binary
+        shell: bash
+        run: |
+          if [ "${{ matrix.os }}" = "windows-latest" ]; then
+            BIN="rust/target/${{ matrix.target }}/release/token-ruler.exe"
+          else
+            BIN="rust/target/${{ matrix.target }}/release/token-ruler"
+          fi
+          "$BIN" --help || test $? -eq 2
+      - name: Stage asset
+        shell: bash
+        run: |
+          mkdir -p dist
+          if [ "${{ matrix.os }}" = "windows-latest" ]; then
+            cp "rust/target/${{ matrix.target }}/release/token-ruler.exe" "dist/${{ matrix.asset }}"
+          else
+            cp "rust/target/${{ matrix.target }}/release/token-ruler" "dist/${{ matrix.asset }}"
+          fi
+      - name: Upload release asset
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/${{ matrix.asset }}
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}

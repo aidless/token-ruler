@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Run both CLIs against the real fixture pairs in rust/tests/real/pairs.json."""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RS = os.environ.get("TOKEN_RULER_RS") or os.path.join(ROOT, "rust", "target", "release", "token-ruler")
+PY = [sys.executable, "-m", "token_ruler"]
+ENV = dict(os.environ, PYTHONPATH=str(ROOT))
+
+
+def run(cmd, cwd):
+    p = subprocess.run(cmd, cwd=cwd, env=ENV, capture_output=True, text=True, timeout=60)
+    return p.returncode, p.stdout, p.stderr
+
+
+def main() -> int:
+    if not os.path.isfile(RS):
+        print(f"missing Rust binary: {RS}", file=sys.stderr)
+        return 2
+    pairs = json.loads((ROOT / "rust" / "tests" / "real" / "pairs.json").read_text(encoding="utf-8"))
+    tmp = Path(tempfile.mkdtemp(prefix="token-ruler-real-"))
+    mismatches = 0
+    for i, pair in enumerate(pairs, 1):
+        before = tmp / f"b{i}.txt"
+        after = tmp / f"a{i}.txt"
+        before.write_text(pair["before"], encoding="utf-8")
+        after.write_text(pair["after"], encoding="utf-8")
+        for method in ("char4", "word", "tiktoken"):
+            py = run(PY + ["measure", "--before", str(before), "--after", str(after), "--method", method], ROOT)
+            rs = run([RS, "measure", "--before", str(before), "--after", str(after), "--method", method], ROOT)
+            if py != rs:
+                mismatches += 1
+                print(f"MISMATCH {pair['name']} method={method}\n py={py}\n rs={rs}", file=sys.stderr)
+                break
+        else:
+            continue
+        # stop after first mismatch for this pair; continue to count others
+    print(f"REAL MATCH {len(pairs)} pairs x 3 methods, mismatches={mismatches}")
+    return 0 if mismatches == 0 else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
