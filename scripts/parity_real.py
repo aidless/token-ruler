@@ -2,6 +2,7 @@
 """Run both CLIs against the real fixture pairs in rust/tests/real/pairs.json."""
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import subprocess
@@ -26,10 +27,13 @@ def run(cmd, cwd):
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--pairs", default=str(ROOT / "rust" / "tests" / "real" / "pairs.json"))
+    args = ap.parse_args()
     if not os.path.isfile(RS):
         print(f"missing Rust binary: {RS}", file=sys.stderr)
         return 2
-    pairs = json.loads((ROOT / "rust" / "tests" / "real" / "pairs.json").read_text(encoding="utf-8"))
+    pairs = json.loads(Path(args.pairs).read_text(encoding="utf-8"))
     tmp = Path(tempfile.mkdtemp(prefix="token-ruler-real-"))
     mismatches = 0
     for i, pair in enumerate(pairs, 1):

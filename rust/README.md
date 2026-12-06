@@ -29,6 +29,27 @@ a real Python bug: `bench` printed the Chinese `均值` header to a cp1252 pipe
 and crashed. `token_ruler/cli.py` now reconfigures stdout/stderr to UTF-8, so
 the Python and Rust outputs are byte-identical on all three platforms.
 
+## Usage probe
+
+To decide whether the Rust binary deserves to replace the Python entry point,
+install it behind a logging wrapper:
+
+```bash
+install -m 755 target/release/token-ruler ~/.local/bin/token-ruler
+install -m 755 scripts/token_ruler_rs.py ~/.local/bin/token-ruler-rs
+token-ruler-rs measure --before a.txt --after b.txt
+python3 scripts/usage_stats.py
+```
+
+`token-ruler-rs` appends one JSONL row per invocation (timestamp, argv, cwd)
+and one exit row (exit code, elapsed ms) to
+`~/.local/state/token-ruler/usage.jsonl`. `scripts/usage_stats.py` prints
+invocations, success/failure, p50/p95 and the observation window.
+
+Decision rule: after two weeks, if there are fewer than 100 invocations, keep
+Python as the entry point; if there are 100+ invocations and 0 semantic
+differences, consider switching the entry point.
+
 ## Release binaries
 
 The `Rust release` workflow builds three targets and attaches them to a release:
