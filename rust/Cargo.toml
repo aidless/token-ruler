@@ -1,0 +1,11 @@
+[package]
+name = "token-ruler"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tiktoken-rs = "0.12"
+
+[[bin]]
+name = "token-ruler"
+path = "src/main.rs"

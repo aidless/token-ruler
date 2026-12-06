@@ -14,3 +14,16 @@ jobs:
           python-version: '3.11'
       - name: 跑单元测试
         run: python3 -m unittest discover -s tests
+
+  rust-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the Rust pilot
+        run: cargo build --release --manifest-path rust/Cargo.toml
+      - name: Byte-for-byte parity with the Python CLI
+        run: python3 scripts/parity.py

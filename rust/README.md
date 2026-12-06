@@ -1,0 +1,22 @@
+# token-ruler Rust pilot
+
+This is a parity-first port of the Python CLI, not a replacement yet.
+
+```bash
+# this checkout lives under F:\deepseek, and cargo rejects `:` in target paths
+CARGO_TARGET_DIR=/tmp/token-ruler-target cargo build --release --manifest-path rust/Cargo.toml
+TOKEN_RULER_RS=/tmp/token-ruler-target/release/token-ruler python3 scripts/parity.py
+```
+
+On a normal path (CI, a clean clone) `cd rust && cargo build --release` is enough.
+
+The parity script generates 15 fixture pairs (empty, 1/4/5 chars, Chinese,
+emoji, combining marks, CRLF, whitespace, 100k-char line, missing files,
+bad method, no args), runs both CLIs, and compares stdout + exit code.
+A 20/20 match is the gate for even considering the Rust binary as an entry point.
+
+Measured on 2026-12-05:
+
+- binary: 4.9 MB
+- 30 short invocations: Rust 0.168 s vs Python 3.026 s (~18×)
+- 1 MB input: Rust 0.02 s / 7.1 MB RSS vs Python 0.15 s / 19.6 MB RSS
