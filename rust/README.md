@@ -10,10 +10,11 @@ TOKEN_RULER_RS=/tmp/token-ruler-target/release/token-ruler python3 scripts/parit
 
 On a normal path (CI, a clean clone) `cd rust && cargo build --release` is enough.
 
-The parity script generates 15 fixture pairs (empty, 1/4/5 chars, Chinese,
-emoji, combining marks, CRLF, whitespace, 100k-char line, missing files,
-bad method, no args), runs both CLIs, and compares stdout + exit code.
-A 20/20 match is the gate for even considering the Rust binary as an entry point.
+The parity script generates 16 fixture pairs (empty, 1/4/5 chars, Chinese,
+emoji, combining marks, CRLF, whitespace, 100k-char line, punctuation, digits,
+mixed, half-even rounding tie), plus 5 CLI-edge invocations (bench, missing
+file, missing dir, bad method, no args). It runs both CLIs and compares stdout
++ exit code. 21/21 is the gate for even considering the Rust binary as an entry point.
 
 Measured on 2026-12-05:
 

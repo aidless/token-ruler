@@ -34,7 +34,7 @@ python3 -m token_ruler bench --cases examples
 可选 `--method char4|word|tiktoken`；`tiktoken` 未安装时自动降级 `char4`，输出的 `method` 字段如实写 `char4`，不报错、不联网。
 离线最短路径：`python3 -m token_ruler ...`（无需 pip、无需网络）。
 
-> Rust 试点在 [`rust/`](rust/README.md)：与 Python 版做 20 组逐字节对比，当前 20/20 一致；尚未替换入口。
+> Rust 试点在 [`rust/`](rust/README.md)：与 Python 版做 21 组逐字节对比，当前 21/21 一致；尚未替换入口。
 
 <!-- claim:tests=12 -->
 
