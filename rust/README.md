@@ -24,6 +24,11 @@ The second set is deliberately collected by `scripts/collect_real_fixtures.py`
 from actual repository text, not from the same generator as the first set, so
 it can catch assumptions the hand-written fixtures encode.
 
+Both gates run on Ubuntu, macOS and Windows (CI matrix). The Windows run caught
+a real Python bug: `bench` printed the Chinese `均值` header to a cp1252 pipe
+and crashed. `token_ruler/cli.py` now reconfigures stdout/stderr to UTF-8, so
+the Python and Rust outputs are byte-identical on all three platforms.
+
 ## Release binaries
 
 The `Rust release` workflow builds three targets and attaches them to a release:
