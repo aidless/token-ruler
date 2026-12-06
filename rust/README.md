@@ -32,7 +32,7 @@ The `Rust release` workflow builds three targets and attaches them to a release:
 - `token-ruler-macos-arm64`
 - `token-ruler-windows-x86_64.exe`
 
-Pilot release: `v0.1.0-rust.1` (prerelease). Download and run:
+Pilot release: `v0.1.0-rust.1` (prerelease; Linux 4.9 MB, macOS 4.3 MB, Windows 3.8 MB). Download and run:
 
 ```bash
 curl -L -o token-ruler \
