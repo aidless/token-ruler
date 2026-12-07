@@ -34,6 +34,24 @@ a real Python bug: `bench` printed the Chinese `均值` header to a cp1252 pipe
 and crashed. `token_ruler/cli.py` now reconfigures stdout/stderr to UTF-8, so
 the Python and Rust outputs are byte-identical on all three platforms.
 
+## Hot-path profiling (profile before porting)
+
+`scripts/hotpath.py` applies the fast-anything rule to this pilot: interleave
+Python and Rust runs, measure which method dominates, and require byte-for-byte
+parity before calling anything a port candidate.
+
+```bash
+python3 scripts/hotpath.py --repeat 3 --limit 6 --report notes/hotpath.md
+python3 scripts/hotpath.py --selftest
+```
+
+Measured on 2026-12-06 (6 real pairs, 3 interleaved repetitions): `tiktoken`
+was 74.4% of Python time but only 1.07x faster in Rust (474.49 ms vs 509.21 ms);
+`word` and `char4` were ~25x faster but only 13.6% and 12.0% of Python time.
+All three methods had byte-for-byte parity. The port-candidate rule (parity,
+>=2x speedup, >=20% of Python time) therefore selects **none**: the tokenizer
+table load is the bottleneck, not the Python implementation.
+
 ## Usage probe
 
 To decide whether the Rust binary deserves to replace the Python entry point,
